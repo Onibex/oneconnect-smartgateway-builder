@@ -1,0 +1,78 @@
+/*
+ * SPDX-License-Identifier: LicenseRef-PolyForm-Strict-1.0.0 OR LicenseRef-PolyForm-Free-Trial-1.0.0
+ * Copyright (c) 2026 Onibex, LLC. All rights reserved.
+ *
+ * Part of Onibex OneConnect - Builder.
+ * Source-available under PolyForm Strict 1.0.0 / PolyForm Free Trial 1.0.0.
+ * Commercial licenses: contact@onibex.com - see LICENSE.md.
+ */
+
+package com.onibex.oneconnect.builder.app.kafka.secret.service;
+
+import com.onibex.oneconnect.builder.app.rest.request.WorkSpaceKafkaConfigurationRequest;
+import com.onibex.oneconnect.builder.app.kafka.secret.model.KafkaSecret;
+import com.onibex.oneconnect.builder.app.kafka.secret.repository.KafkaSecretRepository;
+import com.onibex.oneconnect.builder.app.kubernetes.provider.service.KubeKafkaSecretService;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class KafkaSecretService {
+
+    private final KafkaSecretRepository kafkaSecretRepository;
+    private final KubeKafkaSecretService kubeKafkaSecretService;
+
+    @Autowired
+    public KafkaSecretService(KafkaSecretRepository kafkaSecretRepository,
+                              KubeKafkaSecretService kubeKafkaSecretService) {
+        this.kafkaSecretRepository = kafkaSecretRepository;
+        this.kubeKafkaSecretService = kubeKafkaSecretService;
+    }
+
+    @Transactional
+    public KafkaSecret createFromWorkspaceRequest(String companyEmail,
+                                                  String secretName,
+                                                  WorkSpaceKafkaConfigurationRequest kafkaConfig) {
+
+        if (kafkaSecretRepository.existsByCompanyEmailAndSecretName(companyEmail, secretName)) {
+            throw new IllegalArgumentException("Secret name '" + secretName + "' already exists for this user");
+        }
+
+        KafkaSecret kafkaSecret = new KafkaSecret();
+        kafkaSecret.setCompanyEmail(companyEmail);
+        kafkaSecret.setSecretName(secretName);
+        kafkaSecret.setDisplayName(secretName);
+        kafkaSecret.setDescription(kafkaConfig.getSecretDescription());
+        kafkaSecret.setDeploymentType(kafkaConfig.getDeploymentType());
+
+        KafkaSecret saved = kafkaSecretRepository.save(kafkaSecret);
+
+        String k8sSecretName = saved.getK8sSecretName();
+        kubeKafkaSecretService.createOrUpdateSecret(k8sSecretName, companyEmail, kafkaConfig);
+
+        return saved;
+    }
+
+    @Transactional
+    public void delete(String id) {
+        KafkaSecret kafkaSecret = kafkaSecretRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("KafkaSecret not found: " + id));
+
+        String k8sSecretName = kafkaSecret.getK8sSecretName();
+        kubeKafkaSecretService.deleteSecret(k8sSecretName);
+        kafkaSecretRepository.deleteById(id);
+    }
+
+    public List<KafkaSecret> getByCompanyEmail(String companyEmail) {
+        return kafkaSecretRepository.findAllByCompanyEmail(companyEmail);
+    }
+
+    public KafkaSecret getById(String id) {
+        return kafkaSecretRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("KafkaSecret not found: " + id));
+    }
+}

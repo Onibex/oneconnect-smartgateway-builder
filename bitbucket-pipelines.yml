@@ -1,0 +1,97 @@
+image: maven:3-eclipse-temurin-17
+
+options:
+  docker: true
+
+definitions:
+  services:
+    docker:
+      memory: 2048
+
+  steps:
+    - step: &sonarqube-analysis
+        name: SAST - SonarQube Analysis & Gate
+        caches:
+          - maven
+        script:
+          - >
+            mvn -B clean verify
+            org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+            -Dsonar.host.url=$SONAR_HOST_URL
+            -Dsonar.token=$SONAR_TOKEN
+            -Dsonar.projectKey=$SONAR_PROJECT_KEY
+            -Dtest=ObtainEmailServiceTest,KafkaConnectDeploymentControllerTest
+          # Quality Gate check
+          - pipe: sonarsource/sonarqube-quality-gate:1.1.0
+            variables:
+              SONAR_TOKEN: ${SONAR_TOKEN}
+              REPORT_FILE: target/sonar/report-task.txt
+
+pipelines:
+  # ── RAMAS DE DESARROLLO ──
+  default:
+    - step: *sonarqube-analysis
+    - step:
+        name: Build & Scan Only (No Push)
+        services:
+          - docker
+        script:
+          - mvn -B package -DskipTests
+
+          - export IMAGE_NAME="onibexenjoy/builder:test-build"
+          - docker build -t $IMAGE_NAME .
+
+          - echo "Guardando imagen para escaneo..."
+          - docker save $IMAGE_NAME -o image.tar
+          - chmod 644 image.tar
+
+          - echo "Escaneando imagen con Trivy..."
+          - >
+            docker run --rm --user root
+            -v $(pwd):/work
+            -e TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db:2
+            -e TRIVY_JAVA_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-java-db:1
+            aquasec/trivy:latest image
+            --input /work/image.tar
+            --ignorefile /work/.trivyignore
+            --exit-code 1
+            --severity CRITICAL,HIGH
+            --no-progress
+
+  # ── RAMA MASTER (PRODUCCIÓN) ──
+  branches:
+    master:
+      - step: *sonarqube-analysis
+      - step:
+          name: Build, Scan & Push to Prod
+          services:
+            - docker
+          script:
+            - mvn -B package -DskipTests
+            - RAW_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
+            - VERSION=$(echo "$RAW_VERSION" | sed 's/-SNAPSHOT//')
+            - 'echo "Desplegando versión: $VERSION"'
+
+            - export IMAGE_NAME="onibexenjoy/builder:v$VERSION"
+            - docker build -t $IMAGE_NAME .
+
+            - echo "Guardando imagen para escaneo..."
+            - docker save $IMAGE_NAME -o image.tar
+            - chmod 644 image.tar
+
+            - echo "Escaneando imagen con Trivy..."
+            - >
+              docker run --rm --user root
+              -v $(pwd):/work
+              -e TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db:2
+              -e TRIVY_JAVA_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-java-db:1
+              aquasec/trivy:latest image
+              --input /work/image.tar
+              --ignorefile /work/.trivyignore
+              --exit-code 1
+              --severity CRITICAL,HIGH
+              --no-progress
+
+            - echo "Imagen segura. Subiendo a Docker Hub..."
+            - echo $DOCKER_HUB_PASSWORD | docker login -u $DOCKER_HUB_USERNAME --password-stdin
+            - docker push $IMAGE_NAME

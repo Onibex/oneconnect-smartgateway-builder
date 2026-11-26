@@ -1,0 +1,81 @@
+version: '3.5'
+services:
+    producer:
+        image: cloud_producer
+        container_name: $producerContainerName$
+        networks:
+        - builder
+        environment:
+        -  SAPPROPERTIES_ENVIRONMENT=$sapEnvironment$
+        -  SAPPROPERTIES_CLIENT=$topicPrefix$
+        -  SAPPROPERTIES_POSTFIX=RAWDATA
+        -  SAPPROPERTIES_PASSWORD=$oneConnectPassword$
+        -  SAPPROPERTIES_USER=$oneConnectUser$
+        -  SERVER_PORT=$port$
+        -  KAFKAPROPERTIES_BOOTSTRAPADDRESS=$kafkaAddress$
+        #FOR CLOUD IT HAS TO BE MAX 8388608 BYTES
+        -  KAFKAPROPERTIES_TOPICMESSAGESIZE=8388608
+        -  KAFKAPROPERTIES_MAXREQUESTSIZE=8388608
+        -  KAFKAPROPERTIES_RETENTIONTIME=$retention$
+        #FOR CLOUD IT HAS TO BE MIN 3 REPLICAS
+        -  KAFKAPROPERTIES_TOPICREPLICAS=$replicas$
+        -  KAFKAPROPERTIES_SECURITYPROTOCOL=SASL_SSL
+        -  KAFKAPROPERTIES_SASLUSER=$connectionKey$
+        -  KAFKAPROPERTIES_SASLPASSWORD=$connectionSecret$
+        -  KAFKAPROPERTIES_SASLMECHANISM=PLAIN
+        -  KAFKAPROPERTIES_CLIENTDNSLOOKUP=use_all_dns_ips
+        -  KAFKAPROPERTIES_CLIENTID=$clientId$
+        #METRICS
+        -  ONECONNECT_SCHEDULER_CRON=*/10 * * * * *
+        -  ONECONNECT_WORKSPACE_ID=$workspaceId$
+        -  ONECONNECT_METRICS_URL=$metricsUrl$
+        #LOGS
+        - ONECONNECT_LOGS_URL_PRODUCER=$logsUrlProducer$
+        - TIME_BATCH=$timeBatch$
+        ports:
+            - $port$:$port$
+
+    consumer:
+        image: cloud_consumer
+        container_name: $consumerContainerName$
+        networks:
+        - builder
+        depends_on:
+        - producer
+        environment:
+            -  SAPPROPERTIES_CLIENT=$topicPrefix$
+            -  SAPPROPERTIES_ENVIRONMENT=$sapEnvironment$
+            -  SAPPROPERTIES_REGEXSOURCE=RAWDATA
+            -  KAFKAPROPERTIES_BOOTSTRAPADDRESS=$kafkaAddress$
+            -  KAFKAPROPERTIES_GROUPID=$groupId$
+            -  KAFKAPROPERTIES_SCHEMAREGISTRYURL=$schemaRegistryUrl$
+            #-  KAFKAPROPERTIES_CONNECTURL=http://0.0.0.0:8083
+            #-  KAFKAPROPERTIES_DBUSER=user
+            #-  KAFKAPROPERTIES_DBPASSWORD=password
+            #-  KAFKAPROPERTIES_CONNECTTARGETDATABASEURL=databaseconnecturl
+            #-  KAFKAPROPERTIES_CONNECTORCLASS=connectorclass
+            #FOR CLOUD IT HAS TO BE MIN 3 REPLICAS
+            -  KAFKAPROPERTIES_TOPICREPLICAS=$replicas$
+            #FOR CLOUD IT HAS TO BE MAX 8388608 BYTES
+            -  KAFKAPROPERTIES_TOPICMESSAGESIZE=8388608
+            -  KAFKAPROPERTIES_RETENTIONTIME=$retention$
+            -  KAFKAPROPERTIES_SECURITYPROTOCOL=SASL_SSL
+            -  KAFKAPROPERTIES_SASLUSER=$connectionKey$
+            -  KAFKAPROPERTIES_SASLPASSWORD=$connectionSecret$
+            -  KAFKAPROPERTIES_SASLMECHANISM=PLAIN
+            -  KAFKAPROPERTIES_CLIENTDNSLOOKUP=use_all_dns_ips
+            -  KAFKAPROPERTIES_SCHEMAUSER=USER_INFO
+            -  KAFKAPROPERTIES_SCHEMAPASSWORD=$schemaRegistryPassword$
+            -  KAFKAPROPERTIES_CLIENTID=$clientId$
+            #METRICS
+            -  ONECONNECT_SCHEDULER_CRON=*/10 * * * * *
+            -  ONECONNECT_WORKSPACE_ID=$workspaceId$
+            -  ONECONNECT_METRICS_URL=$metricsUrl$
+            #LOGS
+            -  ONECONNECT_LOGS_URL_PRODUCER=$logsUrlConsumer$
+            -  TIME_BATCH=$timeBatch$
+
+networks:
+  builder:
+    name: buildernetwork
+    external: true

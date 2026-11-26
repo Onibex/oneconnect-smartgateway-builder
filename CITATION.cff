@@ -1,0 +1,23 @@
+# NOTE: 'license:' is intentionally omitted — PolyForm Strict/Free Trial are not in
+# the SPDX License List; 'license-url' is the CFF field for that case.
+# Validate:  pipx run cffconvert --validate
+cff-version: 1.2.0
+message: "If you reference this project, please cite it as below."
+title: "Onibex OneConnect — Builder"
+abstract: >-
+  Builder / provisioner of OneConnect instances, integrated with Apache Kafka.
+type: software
+authors:
+  - name: "Onibex, LLC"
+    website: "https://onibex.com"
+license-url: "https://polyformproject.org/licenses/strict/1.0.0"
+version: "1.8.0"
+date-released: "2026-11-06"
+url: "https://onibex.com"
+repository-code: "https://github.com/onibex/oneconnect-builder"
+keywords:
+  - provisioning
+  - kafka
+  - apache-kafka
+  - spring-boot
+  - java

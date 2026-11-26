@@ -1,0 +1,26 @@
+# Onibex OneConnect — Builder
+
+> Builder / provisioner of OneConnect instances, integrated with Apache Kafka. Source-available under a dual PolyForm license (Strict 1.0.0 + Free Trial 1.0.0); commercial license available.
+
+Part of the Onibex OneConnect platform. Stack: Java, Spring Boot, Apache Kafka, MariaDB.
+
+## Licensing
+
+- [LICENSE.md](https://github.com/onibex/oneconnect-builder/blob/main/LICENSE.md): dual PolyForm Strict 1.0.0 / Free Trial 1.0.0 (source-available; not open source)
+- [COMMERCIAL-LICENSE.md](https://github.com/onibex/oneconnect-builder/blob/main/COMMERCIAL-LICENSE.md): commercial license — contact@onibex.com
+- [THIRD-PARTY-NOTICES.md](https://github.com/onibex/oneconnect-builder/blob/main/THIRD-PARTY-NOTICES.md): third-party dependency licenses
+
+## Documentation
+
+- [README.md](https://github.com/onibex/oneconnect-builder/blob/main/README.md): overview and tech stack
+
+## Optional
+
+- Repository: https://github.com/onibex/oneconnect-builder
+- OneConnect docs: https://github.com/onibex/oneconnect-docs
+- Onibex, LLC: https://onibex.com
+- PolyForm licenses: https://polyformproject.org/
+- Apache Kafka: https://kafka.apache.org/
+
+Apache Kafka and the Kafka logo are trademarks of the Apache Software Foundation.
+Onibex is an independent product and is not endorsed by or affiliated with the Apache Software Foundation.
