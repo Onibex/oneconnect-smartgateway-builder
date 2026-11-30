@@ -13,8 +13,12 @@ import com.onibex.oneconnect.builder.app.rest.request.WorkSpaceKafkaConfiguratio
 import com.onibex.oneconnect.builder.app.kafka.secret.model.KafkaSecret;
 import com.onibex.oneconnect.builder.app.kafka.secret.repository.KafkaSecretRepository;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.service.KubeKafkaSecretService;
+import com.onibex.oneconnect.builder.domain.exception.customExceptions.NotAllowException;
 import jakarta.persistence.EntityNotFoundException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,6 +26,8 @@ import java.util.List;
 
 @Service
 public class KafkaSecretService {
+
+    private static final Logger logger = LoggerFactory.getLogger(KafkaSecretService.class);
 
     private final KafkaSecretRepository kafkaSecretRepository;
     private final KubeKafkaSecretService kubeKafkaSecretService;
@@ -69,6 +75,21 @@ public class KafkaSecretService {
 
     public List<KafkaSecret> getByCompanyEmail(String companyEmail) {
         return kafkaSecretRepository.findAllByCompanyEmail(companyEmail);
+    }
+
+    /**
+     * Fails with 409 when the connection exists in the database but its Kubernetes Secret does not
+     * (for example, rows loaded by a database init script). Call it before creating anything.
+     */
+    public void requireSecretInCluster(KafkaSecret kafkaSecret) {
+        String k8sSecretName = kafkaSecret.getK8sSecretName();
+        if (!kubeKafkaSecretService.secretExists(k8sSecretName)) {
+            logger.warn("KafkaSecret '{}' has no Kubernetes Secret '{}'", kafkaSecret.getId(), k8sSecretName);
+            throw new NotAllowException(
+                    "Kafka connection '" + kafkaSecret.getDisplayName() + "' has no Kubernetes Secret '"
+                            + k8sSecretName + "' in the cluster. Create a new Kafka connection instead of reusing this one.",
+                    HttpStatus.CONFLICT);
+        }
     }
 
     public KafkaSecret getById(String id) {

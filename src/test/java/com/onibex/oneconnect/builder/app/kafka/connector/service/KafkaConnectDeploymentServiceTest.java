@@ -15,6 +15,7 @@ import com.onibex.oneconnect.builder.app.kafka.connector.repository.KafkaConnect
 import com.onibex.oneconnect.builder.app.kafka.connector.repository.KafkaConnectorRepository;
 import com.onibex.oneconnect.builder.app.kafka.secret.model.KafkaSecret;
 import com.onibex.oneconnect.builder.app.kafka.secret.repository.KafkaSecretRepository;
+import com.onibex.oneconnect.builder.app.kafka.secret.service.KafkaSecretService;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.KubernetesProvider;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.config.KubernetesKafkaConnectProperties;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.config.KubernetesWorkSpaceProperties;
@@ -51,6 +52,9 @@ class KafkaConnectDeploymentServiceTest {
 
     @Mock
     private KafkaSecretRepository kafkaSecretRepository;
+
+    @Mock
+    private KafkaSecretService kafkaSecretService;
 
     @Mock
     private KubeKafkaConnectService kubeKafkaConnectService;

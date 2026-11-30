@@ -73,6 +73,16 @@ public class KubeKafkaSecretService extends AbstractKubeService {
     }
 
     /**
+     * True when the Kafka secret can be read from the workspace namespace. readOperationApi
+     * returns null on any error (404 included), so "false" means missing or unreadable.
+     */
+    public boolean secretExists(String k8sSecretName) {
+        String readUrl = getFullUrl("/api/v1/namespaces/" + resolveWorkspaceNamespace() + "/secrets/" + k8sSecretName);
+        String secretJson = kubernetesProvider.readOperationApi(readUrl);
+        return secretJson != null && !secretJson.isBlank();
+    }
+
+    /**
      * Copies the Kafka secret into the target namespace when Connect runs outside oneconnect.
      */
     public void ensureSecretInNamespace(String k8sSecretName, String companyEmail, String targetNamespace) {
