@@ -80,10 +80,22 @@ public class KafkaSecretService {
     /**
      * Fails with 409 when the connection exists in the database but its Kubernetes Secret does not
      * (for example, rows loaded by a database init script). Call it before creating anything.
+     * Fails with 503 when the Kubernetes API cannot answer, because that does not prove the Secret is missing.
      */
     public void requireSecretInCluster(KafkaSecret kafkaSecret) {
         String k8sSecretName = kafkaSecret.getK8sSecretName();
-        if (!kubeKafkaSecretService.secretExists(k8sSecretName)) {
+        boolean secretExists;
+        try {
+            secretExists = kubeKafkaSecretService.secretExists(k8sSecretName);
+        } catch (RuntimeException e) {
+            logger.error("Could not verify Kubernetes Secret '{}' of KafkaSecret '{}'", k8sSecretName, kafkaSecret.getId(), e);
+            throw new NotAllowException(
+                    "Could not verify the Kubernetes Secret '" + k8sSecretName + "' of Kafka connection '"
+                            + kafkaSecret.getDisplayName() + "' because the Kubernetes API did not answer correctly. "
+                            + "Try again in a few minutes.",
+                    HttpStatus.SERVICE_UNAVAILABLE);
+        }
+        if (!secretExists) {
             logger.warn("KafkaSecret '{}' has no Kubernetes Secret '{}'", kafkaSecret.getId(), k8sSecretName);
             throw new NotAllowException(
                     "Kafka connection '" + kafkaSecret.getDisplayName() + "' has no Kubernetes Secret '"

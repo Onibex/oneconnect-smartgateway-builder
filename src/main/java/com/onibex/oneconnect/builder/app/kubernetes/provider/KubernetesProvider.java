@@ -184,6 +184,27 @@ public class KubernetesProvider implements iKubernetesProvider {
         }
     }
 
+    /**
+     * GETs a resource to check that it exists: true on 2xx and false on 404. Any other failure
+     * (403, 5xx, timeout, unreachable API) is thrown, because it does not prove that the resource
+     * is missing. Unlike readOperationApi, a 404 is not logged as an error.
+     */
+    public boolean resourceExists(String url) {
+        try {
+            disableSslVerification();
+            RestTemplate restTemplate = new RestTemplate(getRequestFactory());
+            HttpHeaders headers = new HttpHeaders();
+            headers.setBearerAuth(fileReaderUtils.readFileContent(tokenPath).replaceAll("\\s", ""));
+            HttpEntity<String> entity = new HttpEntity<>(headers);
+            restTemplate.exchange(url, HttpMethod.GET, entity, String.class);
+            return true;
+        } catch (HttpClientErrorException.NotFound e) {
+            return false;
+        } catch (Exception e) {
+            throw new IllegalStateException("Could not check Kubernetes resource " + url + ": " + e.getMessage(), e);
+        }
+    }
+
     private void disableSslVerification() throws Exception {
         // Create a trust manager that does not validate certificate chains
         javax.net.ssl.TrustManager[] trustAllCerts = new javax.net.ssl.TrustManager[]{

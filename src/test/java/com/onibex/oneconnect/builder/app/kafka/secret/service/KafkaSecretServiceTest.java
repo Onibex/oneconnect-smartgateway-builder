@@ -68,4 +68,18 @@ class KafkaSecretServiceTest {
 
         assertDoesNotThrow(() -> service.requireSecretInCluster(kafkaSecret));
     }
+
+    @Test
+    void requireSecretInCluster_Throws503WhenKubernetesCannotBeChecked() {
+        when(kubeKafkaSecretService.secretExists(K8S_SECRET_NAME))
+                .thenThrow(new IllegalStateException("403 Forbidden"));
+
+        NotAllowException exception = assertThrows(NotAllowException.class,
+                () -> service.requireSecretInCluster(kafkaSecret));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exception.getHttpStatus());
+        assertTrue(exception.getMessage().contains("Default Local Kafka"));
+        assertTrue(exception.getMessage().contains(K8S_SECRET_NAME));
+        verifyNoInteractions(kafkaSecretRepository);
+    }
 }

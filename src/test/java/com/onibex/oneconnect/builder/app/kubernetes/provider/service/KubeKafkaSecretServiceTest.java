@@ -51,16 +51,23 @@ class KubeKafkaSecretServiceTest {
     }
 
     @Test
-    void secretExists_FalseWhenKubernetesReturnsNothing() {
-        when(kubernetesProvider.readOperationApi(SECRET_URL)).thenReturn(null);
+    void secretExists_FalseWhenKubernetesAnswers404() {
+        when(kubernetesProvider.resourceExists(SECRET_URL)).thenReturn(false);
 
         assertFalse(service.secretExists("poc-onibex.com-default-local-kafka"));
     }
 
     @Test
-    void secretExists_TrueWhenSecretIsReturned() {
-        when(kubernetesProvider.readOperationApi(SECRET_URL)).thenReturn("{\"kind\":\"Secret\"}");
+    void secretExists_TrueWhenSecretExists() {
+        when(kubernetesProvider.resourceExists(SECRET_URL)).thenReturn(true);
 
         assertTrue(service.secretExists("poc-onibex.com-default-local-kafka"));
+    }
+
+    @Test
+    void secretExists_PropagatesErrorsThatAreNot404() {
+        when(kubernetesProvider.resourceExists(SECRET_URL)).thenThrow(new IllegalStateException("403 Forbidden"));
+
+        assertThrows(IllegalStateException.class, () -> service.secretExists("poc-onibex.com-default-local-kafka"));
     }
 }
