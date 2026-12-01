@@ -17,6 +17,7 @@ import com.onibex.oneconnect.builder.app.kafka.connector.repository.KafkaConnect
 import com.onibex.oneconnect.builder.app.kafka.connector.repository.KafkaConnectorRepository;
 import com.onibex.oneconnect.builder.app.kafka.secret.model.KafkaSecret;
 import com.onibex.oneconnect.builder.app.kafka.secret.repository.KafkaSecretRepository;
+import com.onibex.oneconnect.builder.app.kafka.secret.service.KafkaSecretService;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.KubernetesProvider;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.config.KubernetesKafkaConnectProperties;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.config.KubernetesWorkSpaceProperties;
@@ -43,6 +44,7 @@ public class KafkaConnectDeploymentService {
     private final KafkaConnectDeploymentRepository repository;
     private final WorkspaceRepository workspaceRepository;
     private final KafkaSecretRepository kafkaSecretRepository;
+    private final KafkaSecretService kafkaSecretService;
     private final KafkaConnectorRepository kafkaConnectorRepository;
     private final KubeKafkaConnectService kubeKafkaConnectService;
     private final AkhqConfigService akhqConfigService;
@@ -53,6 +55,7 @@ public class KafkaConnectDeploymentService {
     public KafkaConnectDeploymentService(KafkaConnectDeploymentRepository repository,
                                          WorkspaceRepository workspaceRepository,
                                          KafkaSecretRepository kafkaSecretRepository,
+                                         KafkaSecretService kafkaSecretService,
                                          KafkaConnectorRepository kafkaConnectorRepository,
                                          KubeKafkaConnectService kubeKafkaConnectService,
                                          AkhqConfigService akhqConfigService,
@@ -62,6 +65,7 @@ public class KafkaConnectDeploymentService {
         this.repository = repository;
         this.workspaceRepository = workspaceRepository;
         this.kafkaSecretRepository = kafkaSecretRepository;
+        this.kafkaSecretService = kafkaSecretService;
         this.kafkaConnectorRepository = kafkaConnectorRepository;
         this.kubeKafkaConnectService = kubeKafkaConnectService;
         this.akhqConfigService = akhqConfigService;
@@ -84,6 +88,8 @@ public class KafkaConnectDeploymentService {
         if (!kafkaSecret.getCompanyEmail().equals(workspace.getCompanyEmail())) {
             throw new IllegalArgumentException("KafkaSecret does not belong to the workspace owner");
         }
+
+        kafkaSecretService.requireSecretInCluster(kafkaSecret);
 
         // Read security protocol from K8s secret and translate to native Kafka value
         String namespace = kubernetesWorkSpaceProperties.getNamespace();

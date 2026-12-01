@@ -11,6 +11,7 @@ package com.onibex.oneconnect.builder.domain.asksap.service.impl;
 
 import com.onibex.oneconnect.builder.app.kafka.secret.model.KafkaSecret;
 import com.onibex.oneconnect.builder.app.kafka.secret.repository.KafkaSecretRepository;
+import com.onibex.oneconnect.builder.app.kafka.secret.service.KafkaSecretService;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.service.KubeAskSapService;
 import com.onibex.oneconnect.builder.app.rest.request.AskSapRequest;
 import com.onibex.oneconnect.builder.app.rest.response.CreateAskSapResponse;
@@ -40,6 +41,7 @@ public class AskSapServiceImpl implements AskSapService {
     private final KubeAskSapService kubeAskSapService;
     private final AskSapKafkaConfigurationService askSapKafkaConfigurationService;
     private final KafkaSecretRepository kafkaSecretRepository;
+    private final KafkaSecretService kafkaSecretService;
     private final WorkspaceRepository workspaceRepository;
 
     @Value("${kubernetes.isingressactive}")
@@ -53,11 +55,13 @@ public class AskSapServiceImpl implements AskSapService {
                              KubeAskSapService kubeAskSapService,
                              AskSapKafkaConfigurationService askSapKafkaConfigurationService,
                              KafkaSecretRepository kafkaSecretRepository,
+                             KafkaSecretService kafkaSecretService,
                              WorkspaceRepository workspaceRepository) {
         this.askSapRepository = askSapRepository;
         this.kubeAskSapService = kubeAskSapService;
         this.askSapKafkaConfigurationService = askSapKafkaConfigurationService;
         this.kafkaSecretRepository = kafkaSecretRepository;
+        this.kafkaSecretService = kafkaSecretService;
         this.workspaceRepository = workspaceRepository;
     }
 
@@ -84,6 +88,8 @@ public class AskSapServiceImpl implements AskSapService {
         if (!kafkaSecret.getCompanyEmail().equals(companyEmail)) {
             throw new IllegalArgumentException("KafkaSecret does not belong to this user");
         }
+
+        kafkaSecretService.requireSecretInCluster(kafkaSecret);
 
         String k8sSecretName = kafkaSecret.getK8sSecretName();
         logger.info("Using existing secret: {} (K8s: {})", kafkaSecret.getId(), k8sSecretName);

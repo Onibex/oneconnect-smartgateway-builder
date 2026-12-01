@@ -17,6 +17,7 @@ import com.onibex.oneconnect.builder.app.kafka.connector.repository.KafkaConnect
 import com.onibex.oneconnect.builder.app.kafka.connector.repository.KafkaConnectorRepository;
 import com.onibex.oneconnect.builder.app.kafka.secret.model.KafkaSecret;
 import com.onibex.oneconnect.builder.app.kafka.secret.repository.KafkaSecretRepository;
+import com.onibex.oneconnect.builder.app.kafka.secret.service.KafkaSecretService;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.KubernetesProvider;
 import com.onibex.oneconnect.builder.app.kubernetes.provider.config.KubernetesWorkSpaceProperties;
 import com.onibex.oneconnect.builder.app.rest.request.KafkaConnectorRequest;
@@ -65,6 +66,7 @@ public class KafkaConnectService {
 
     private final KafkaConnectorRepository kafkaConnectorRepository;
     private final KafkaSecretRepository kafkaSecretRepository;
+    private final KafkaSecretService kafkaSecretService;
     private final WorkspaceRepository workspaceRepository;
     private final KubernetesProvider kubernetesProvider;
     private final KubernetesWorkSpaceProperties kubernetesWorkSpaceProperties;
@@ -76,12 +78,14 @@ public class KafkaConnectService {
     @Autowired
     public KafkaConnectService(KafkaConnectorRepository kafkaConnectorRepository,
                                KafkaSecretRepository kafkaSecretRepository,
+                               KafkaSecretService kafkaSecretService,
                                WorkspaceRepository workspaceRepository,
                                KubernetesProvider kubernetesProvider,
                                KubernetesWorkSpaceProperties kubernetesWorkSpaceProperties,
                                KafkaConnectDeploymentRepository kafkaConnectDeploymentRepository) {
         this.kafkaConnectorRepository = kafkaConnectorRepository;
         this.kafkaSecretRepository = kafkaSecretRepository;
+        this.kafkaSecretService = kafkaSecretService;
         this.workspaceRepository = workspaceRepository;
         this.kubernetesProvider = kubernetesProvider;
         this.kubernetesWorkSpaceProperties = kubernetesWorkSpaceProperties;
@@ -108,6 +112,8 @@ public class KafkaConnectService {
         if (!kafkaSecret.getCompanyEmail().equals(workspace.getCompanyEmail())) {
             throw new IllegalArgumentException("KafkaSecret does not belong to the workspace owner");
         }
+
+        kafkaSecretService.requireSecretInCluster(kafkaSecret);
 
         Map<String, String> secretData = getSecretDataFromKubernetes(request.getKafkaSecretId());
 
@@ -508,6 +514,8 @@ public class KafkaConnectService {
         if (!kafkaSecret.getCompanyEmail().equals(workspace.getCompanyEmail())) {
             throw new IllegalArgumentException("KafkaSecret does not belong to the workspace owner");
         }
+
+        kafkaSecretService.requireSecretInCluster(kafkaSecret);
 
         Map<String, String> secretData = getSecretDataFromKubernetes(request.getKafkaSecretId());
 

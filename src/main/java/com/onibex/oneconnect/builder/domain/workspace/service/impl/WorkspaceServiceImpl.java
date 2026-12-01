@@ -119,6 +119,8 @@ public class WorkspaceServiceImpl implements WorkspaceService {
                 throw new IllegalArgumentException("KafkaSecret does not belong to this user");
             }
 
+            kafkaSecretService.requireSecretInCluster(kafkaSecret);
+
             k8sSecretName = kafkaSecret.getK8sSecretName();
             workspaceRequest.getWorkSpaceKafkaConfigurationRequest()
                     .setDeploymentType(kafkaSecret.getDeploymentType());
