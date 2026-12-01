@@ -11,8 +11,8 @@ authors:
   - name: "Onibex, LLC"
     website: "https://onibex.com"
 license-url: "https://polyformproject.org/licenses/strict/1.0.0"
-version: "1.8.0"
-date-released: "2026-11-06"
+version: "1.9.0"
+date-released: "2026-12-01"
 url: "https://onibex.com"
 repository-code: "https://github.com/onibex/oneconnect-builder"
 keywords:
