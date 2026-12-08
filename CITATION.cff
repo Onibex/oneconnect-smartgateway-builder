@@ -14,7 +14,7 @@ license-url: "https://polyformproject.org/licenses/strict/1.0.0"
 version: "1.9.0"
 date-released: "2026-12-01"
 url: "https://onibex.com"
-repository-code: "https://github.com/onibex/oneconnect-builder"
+repository-code: "https://github.com/Onibex/oneconnect-smartgateway-builder"
 keywords:
   - provisioning
   - kafka
